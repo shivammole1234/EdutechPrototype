@@ -14,6 +14,7 @@ import {
   FileText,
   Radio,
   Briefcase,
+  Trash2,
 } from 'lucide-react';
 import { ScheduleInterviewModal } from '@/components/interviews/ScheduleInterviewModal';
 import {
@@ -36,8 +37,9 @@ import { batchService } from '@/services/batchService';
 import { assessmentService } from '@/services/assessmentService';
 import { liveSessionService } from '@/services/liveSessionService';
 import { assignmentService } from '@/services/assignmentService';
-import { Batch, Assessment, LiveSession, Assignment } from '@/types';
+import { Batch, Assessment, LiveSession, Assignment, Question } from '@/types';
 import { formatDate } from '@/lib/utils';
+import { questionService } from '@/services/questionService';
 
 export const InstructorDashboardPage: React.FC = () => {
   const [batches, setBatches] = useState<Batch[]>([]);
@@ -475,13 +477,22 @@ export const InstructorStudentsPage: React.FC = () => {
 };
 
 export const InstructorQuestionsPage: React.FC = () => {
-  const [questions, setQuestions] = useState<any[]>([]);
+  const [questions, setQuestions] = useState<Question[]>([]);
 
   useEffect(() => {
-    import('@/services/questionService').then((m) => {
-      m.questionService.getQuestions().then(setQuestions);
-    });
+    questionService.getQuestions().then(setQuestions);
   }, []);
+
+  const handleDeleteQuestion = async (question: Question) => {
+    if (!window.confirm(`Delete "${question.title}" from the question bank? This cannot be undone.`)) {
+      return;
+    }
+
+    const deleted = await questionService.deleteQuestion(question.id);
+    if (deleted) {
+      setQuestions((current) => current.filter((item) => item.id !== question.id));
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -534,12 +545,23 @@ export const InstructorQuestionsPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-2">
-              <Link to={`/instructor/questions/new`}>
+            <div className="pt-2 flex gap-2">
+              <Link to="/instructor/questions/new" className="flex-1">
                 <Button variant="outline" size="sm" className="w-full">
                   Edit Problem & Tests
                 </Button>
               </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleDeleteQuestion(q)}
+                aria-label={`Delete ${q.title}`}
+                title="Delete problem"
+                className="text-rose-600 hover:text-white hover:bg-rose-600"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
             </div>
           </Card>
         ))}

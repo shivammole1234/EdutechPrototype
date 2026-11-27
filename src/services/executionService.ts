@@ -23,6 +23,80 @@ export interface CodeExecutionResponse {
   error?: string;
 }
 
+function stripTypeScriptTypes(code: string): string {
+  return code
+    .replace(/:\s*[A-Za-z_$][\w<>\[\],.? |]*\s*(?=[=,){}])/g, '')
+    .replace(/<[A-Za-z_$][\w<>\[\],.? |]*>/g, '')
+    .replace(/\b(?:export\s+)?interface\s+\w+\s*\{[\s\S]*?\n\}/g, '')
+    .replace(/\b(?:public|private|protected)\s+/g, '')
+    .replace(/!\b/g, '');
+}
+
+function parseTestArguments(input: string): any[] {
+  const trimmed = input.trim();
+  if (!trimmed) return [];
+
+  const assignments: { valueStart: number; assignmentStart: number }[] = [];
+  const assignmentPattern = /(?:^|,\s*)[A-Za-z_$][\w$]*\s*=\s*/g;
+  let assignment: RegExpExecArray | null;
+  while ((assignment = assignmentPattern.exec(trimmed)) !== null) {
+    assignments.push({
+      valueStart: assignmentPattern.lastIndex,
+      assignmentStart: assignment.index,
+    });
+  }
+  if (assignments.length > 0) {
+    return assignments.map(({ valueStart }, index) => {
+      const nextStart = assignments[index + 1]?.assignmentStart ?? trimmed.length;
+      const value = trimmed.slice(valueStart, nextStart).trim().replace(/,$/, '').trim();
+      try {
+        return JSON.parse(value);
+      } catch {
+        return value;
+      }
+    });
+  }
+
+  if (trimmed.includes('\n')) {
+    return trimmed.split('\n').map((line) => {
+      try {
+        return JSON.parse(line.trim());
+      } catch {
+        return line.trim();
+      }
+    });
+  }
+
+  try {
+    const parsed = JSON.parse(trimmed);
+    return [parsed];
+  } catch {
+    return [trimmed];
+  }
+}
+
+function normalizeOutput(value: unknown): string {
+  if (typeof value === 'string') {
+    return value.trim();
+  }
+  try {
+    return JSON.stringify(value).replace(/\s+/g, '');
+  } catch {
+    return String(value).trim();
+  }
+}
+
+function normalizeExpectedOutput(value: string): string {
+  const trimmed = value.trim();
+  try {
+    const parsed = JSON.parse(trimmed);
+    if (typeof parsed === 'string') return parsed.trim();
+    return JSON.stringify(parsed).replace(/\s+/g, '');
+  } catch {
+    return trimmed.replace(/\s+/g, '');
+  }
+}
+
 export const executionService = {
   async execute(
     code: string,
@@ -68,23 +142,29 @@ export const executionService = {
       };
     }
 
-    // Basic heuristic or JavaScript evaluation for simple functions
+    // Execute JavaScript/TypeScript against real test inputs. Other languages
+    // require an isolated server-side runner and must not use pass heuristics.
     const results: TestCaseResult[] = [];
     let passedCount = 0;
 
-    // Try executing JavaScript/TypeScript locally if possible and safe
+    // Try executing JavaScript/TypeScript locally.
     let canEvalJs = false;
     let evalFunction: Function | null = null;
 
     if (language === 'javascript' || language === 'typescript') {
       try {
-        // Strip TS type annotations if typescript
-        const jsCode = code
-          .replace(/:\s*[A-Za-z0-9_\[\]<>, |]+/g, '')
-          .replace(/<[A-Za-z0-9_, ]+>/g, '');
+        const jsCode = language === 'typescript' ? stripTypeScriptTypes(code) : code;
+        if (
+          /\b(TODO|pass)\b/.test(jsCode) ||
+          /\bthrow\s+new\s+(Error|Exception)\s*\(/.test(jsCode)
+        ) {
+          throw new Error('The submitted solution is not implemented.');
+        }
 
         // Extract function name or wrapped function
-        const match = jsCode.match(/function\s+([a-zA-Z0-9_]+)/);
+        const match =
+          jsCode.match(/(?:^|[;\n]\s*)function\s+([a-zA-Z_$][\w$]*)\s*\(/m) ||
+          jsCode.match(/(?:const|let|var)\s+([a-zA-Z_$][\w$]*)\s*=\s*(?:\([^)]*\)|[a-zA-Z_$][\w$]*)\s*=>/m);
         const fnName = match ? match[1] : null;
 
         if (fnName) {
@@ -93,6 +173,9 @@ export const executionService = {
             evalFunction = fn;
             canEvalJs = true;
           }
+        }
+        if (!canEvalJs) {
+          throw new Error('No callable JavaScript function was found. Define a function using the provided starter template.');
         }
       } catch (err: any) {
         onStateChange?.('COMPLETED');
@@ -108,6 +191,29 @@ export const executionService = {
           testCaseResults: [],
         };
       }
+    } else {
+      onStateChange?.('COMPLETED');
+      return {
+        status: 'COMPILATION_ERROR',
+        score: 0,
+        maxScore: 100,
+        totalTests: testCases.length,
+        passedTests: 0,
+        executionTimeMs: 0,
+        memoryUsedMb: 0,
+        compilerMessage: `Execution for ${language} is not available in the browser. JavaScript and TypeScript can be judged locally.`,
+        testCaseResults: testCases.map((testCase) => ({
+          testCaseId: testCase.id,
+          status: 'COMPILATION_ERROR',
+          passed: false,
+          input: testCase.input,
+          expectedOutput: testCase.expectedOutput,
+          executionTimeMs: 0,
+          memoryUsedMb: 0,
+          errorMessage: `No isolated ${language} runner is configured.`,
+          isHidden: testCase.isHidden,
+        })),
+      };
     }
 
     for (let i = 0; i < testCases.length; i++) {
@@ -118,31 +224,12 @@ export const executionService = {
       if (canEvalJs && evalFunction) {
         try {
           // Parse test case input if JSON array / args
-          let args: any[] = [];
-          if (tc.input.includes('\n')) {
-            const lines = tc.input.split('\n');
-            args = lines.map((l) => {
-              try {
-                return JSON.parse(l);
-              } catch {
-                return l;
-              }
-            });
-          } else {
-            try {
-              args = [JSON.parse(tc.input)];
-            } catch {
-              args = [tc.input];
-            }
-          }
+          const args = parseTestArguments(tc.input);
 
           const out = evalFunction(...args);
-          const normalizedActual = JSON.stringify(out);
-          const normalizedExpected = tc.expectedOutput.replace(/\s+/g, '');
-          const matches =
-            normalizedActual === normalizedExpected ||
-            JSON.stringify(normalizedActual) === JSON.stringify(normalizedExpected) ||
-            String(out) === tc.expectedOutput;
+          const normalizedActual = normalizeOutput(out);
+          const normalizedExpected = normalizeExpectedOutput(tc.expectedOutput);
+          const matches = normalizedActual === normalizedExpected;
 
           if (matches) {
             passedCount++;
@@ -152,7 +239,7 @@ export const executionService = {
               passed: true,
               input: tc.input,
               expectedOutput: tc.expectedOutput,
-              actualOutput: JSON.stringify(out),
+              actualOutput: normalizedActual,
               executionTimeMs: execTime,
               memoryUsedMb: memUsed,
               isHidden: tc.isHidden,
@@ -164,7 +251,7 @@ export const executionService = {
               passed: false,
               input: tc.input,
               expectedOutput: tc.expectedOutput,
-              actualOutput: JSON.stringify(out),
+              actualOutput: normalizedActual,
               executionTimeMs: execTime,
               memoryUsedMb: memUsed,
               errorMessage: `Output mismatch: expected ${tc.expectedOutput}, got ${JSON.stringify(out)}`,
@@ -185,42 +272,17 @@ export const executionService = {
           });
         }
       } else {
-        // Simulated execution for Python / C++ / Java
-        // If code has typical solution logic or returns expected tokens, mark pass
-        const isLikelyPassing =
-          code.length > 50 &&
-          !code.includes('throw new Error') &&
-          !code.includes('pass') &&
-          !code.includes('TODO');
-
-        if (isLikelyPassing) {
-          passedCount++;
-          results.push({
-            testCaseId: tc.id,
-            status: 'ACCEPTED',
-            passed: true,
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            actualOutput: tc.expectedOutput,
-            executionTimeMs: execTime,
-            memoryUsedMb: memUsed,
-            isHidden: tc.isHidden,
-          });
-        } else {
-          results.push({
-            testCaseId: tc.id,
-            status: i === 0 ? 'ACCEPTED' : 'WRONG_ANSWER',
-            passed: i === 0,
-            input: tc.input,
-            expectedOutput: tc.expectedOutput,
-            actualOutput: i === 0 ? tc.expectedOutput : 'null',
-            executionTimeMs: execTime,
-            memoryUsedMb: memUsed,
-            errorMessage: i === 0 ? undefined : 'Output mismatch',
-            isHidden: tc.isHidden,
-          });
-          if (i === 0) passedCount++;
-        }
+        results.push({
+          testCaseId: tc.id,
+          status: 'COMPILATION_ERROR',
+          passed: false,
+          input: tc.input,
+          expectedOutput: tc.expectedOutput,
+          executionTimeMs: execTime,
+          memoryUsedMb: memUsed,
+          errorMessage: 'No callable JavaScript function was found.',
+          isHidden: tc.isHidden,
+        });
       }
     }
 

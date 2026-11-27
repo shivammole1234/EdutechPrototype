@@ -12,6 +12,8 @@ import {
   Settings,
   X,
   Flame,
+  Library,
+  Trophy,
 } from 'lucide-react';
 import { TopNavbar } from '@/components/common/RoleSwitcher';
 import { cn } from '@/lib/utils';
@@ -52,9 +54,11 @@ export const StudentLayout: React.FC = () => {
     if (path.includes('/student/dashboard')) return 'Student Workspace';
     if (path.includes('/student/classes')) return 'Enrolled Classes & Syllabus';
     if (path.includes('/student/assessments')) return 'Timed Coding Assessments';
+    if (path.includes('/student/problem-library')) return 'Problem Library';
     if (path.includes('/student/assignments')) return 'Course Assignments & Labs';
     if (path.includes('/student/submissions')) return 'My Submissions & Execution Log';
     if (path.includes('/student/performance')) return 'Skill Radar & Progress';
+    if (path.includes('/student/leaderboard')) return 'Student Leaderboard';
     if (path.includes('/student/notifications')) return 'Student Notifications';
     if (path.includes('/student/profile')) return 'Developer Profile & Badges';
     if (path.includes('/student/settings')) return 'Preferences & IDE Setup';
@@ -157,6 +161,14 @@ export const StudentLayout: React.FC = () => {
             </div>
           </NavLink>
 
+          <NavLink to="/student/problem-library" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <Library className="w-4 h-4 text-[var(--text-muted)]" />
+            <div className="flex items-center justify-between flex-1">
+              <span>Problem Library</span>
+              <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/20 font-mono font-bold">PRACTICE</span>
+            </div>
+          </NavLink>
+
           <NavLink to="/student/assignments" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
             <FileText className="w-4 h-4 text-[var(--text-muted)]" />
             <span>Assignments</span>
@@ -174,6 +186,11 @@ export const StudentLayout: React.FC = () => {
           <NavLink to="/student/performance" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
             <TrendingUp className="w-4 h-4 text-[var(--text-muted)]" />
             <span>Performance</span>
+          </NavLink>
+
+          <NavLink to="/student/leaderboard" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <Trophy className="w-4 h-4 text-[var(--text-muted)]" />
+            <span>Leaderboard</span>
           </NavLink>
 
           <NavLink to="/student/notifications" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
