@@ -161,6 +161,15 @@ export const StudentLayout: React.FC = () => {
             </div>
           </NavLink>
 
+          <NavLink to="/student/assignments" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <FileText className="w-4 h-4 text-[var(--text-muted)]" />
+            <span>Assignments</span>
+          </NavLink>
+
+          <div className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-semibold px-2 pt-4 mb-2">
+            My Learning Hub
+          </div>
+
           <NavLink to="/student/problem-library" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
             <Library className="w-4 h-4 text-[var(--text-muted)]" />
             <div className="flex items-center justify-between flex-1">
@@ -169,28 +178,23 @@ export const StudentLayout: React.FC = () => {
             </div>
           </NavLink>
 
-          <NavLink to="/student/assignments" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
-            <FileText className="w-4 h-4 text-[var(--text-muted)]" />
-            <span>Assignments</span>
+          <NavLink to="/student/submissions" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <Clock3 className="w-4 h-4 text-[var(--text-muted)]" />
+            <span>Submissions</span>
+          </NavLink>
+
+          <NavLink to="/student/leaderboard" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <Trophy className="w-4 h-4 text-[var(--text-muted)]" />
+            <span>Leaderboard</span>
           </NavLink>
 
           <div className="text-[10px] uppercase tracking-widest text-[var(--text-muted)] font-semibold px-2 pt-4 mb-2">
             Performance & Code
           </div>
 
-          <NavLink to="/student/submissions" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
-            <Clock3 className="w-4 h-4 text-[var(--text-muted)]" />
-            <span>Submissions</span>
-          </NavLink>
-
           <NavLink to="/student/performance" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
             <TrendingUp className="w-4 h-4 text-[var(--text-muted)]" />
             <span>Performance</span>
-          </NavLink>
-
-          <NavLink to="/student/leaderboard" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
-            <Trophy className="w-4 h-4 text-[var(--text-muted)]" />
-            <span>Leaderboard</span>
           </NavLink>
 
           <NavLink to="/student/notifications" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
