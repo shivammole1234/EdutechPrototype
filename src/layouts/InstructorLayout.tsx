@@ -15,6 +15,8 @@ import {
   Settings,
   X,
   Briefcase,
+  Library,
+  Trophy,
 } from 'lucide-react';
 import { TopNavbar } from '@/components/common/RoleSwitcher';
 import { cn } from '@/lib/utils';
@@ -55,11 +57,13 @@ export const InstructorLayout: React.FC = () => {
     if (path.includes('/instructor/students')) return 'Student Performance & Profiles';
     if (path.includes('/instructor/questions/new')) return 'Create Coding Question';
     if (path.includes('/instructor/questions')) return 'Question Bank';
+    if (path.includes('/instructor/problem-library')) return 'Problem Library';
     if (path.includes('/instructor/assessments/new')) return 'Assessment Wizard';
     if (path.includes('/instructor/assessments')) return 'Assessments & Proctoring';
     if (path.includes('/instructor/assignments')) return 'Assignments & Homework';
     if (path.includes('/instructor/live-sessions')) return 'Live Coding Lab & Proctoring';
     if (path.includes('/instructor/analytics')) return 'Batch Performance Analytics';
+    if (path.includes('/instructor/leaderboard')) return 'Student Leaderboard';
     if (path.includes('/instructor/reports')) return 'Instructor Reports';
     if (path.includes('/instructor/notifications')) return 'Instructor Notifications';
     if (path.includes('/instructor/settings')) return 'Instructor Preferences';
@@ -158,6 +162,11 @@ export const InstructorLayout: React.FC = () => {
             <span>Question Bank</span>
           </NavLink>
 
+          <NavLink to="/instructor/problem-library" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <Library className="w-4 h-4 text-[var(--text-muted)]" />
+            <span>Problem Library</span>
+          </NavLink>
+
           <NavLink to="/instructor/assessments" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
             <FileCode2 className="w-4 h-4 text-[var(--text-muted)]" />
             <span>Assessments</span>
@@ -185,6 +194,11 @@ export const InstructorLayout: React.FC = () => {
           <NavLink to="/instructor/analytics" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
             <BarChart3 className="w-4 h-4 text-[var(--text-muted)]" />
             <span>Analytics</span>
+          </NavLink>
+
+          <NavLink to="/instructor/leaderboard" onClick={() => setSidebarOpen(false)} className={navLinkClass}>
+            <Trophy className="w-4 h-4 text-[var(--text-muted)]" />
+            <span>Leaderboard</span>
           </NavLink>
 
           <NavLink to="/instructor/reports" onClick={() => setSidebarOpen(false)} className={navLinkClass}>

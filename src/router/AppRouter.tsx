@@ -64,6 +64,9 @@ import {
 } from '@/pages/instructor/InstructorLiveSessionsPage';
 import { InstructorLiveClassroomPage } from '@/pages/instructor/InstructorLiveClassroomPage';
 import { InstructorInterviewsPage } from '@/pages/instructor/InstructorInterviewsPage';
+import { ProblemLibraryPage } from '@/pages/ProblemLibraryPage';
+import { ProblemWorkspacePage } from '@/pages/ProblemWorkspacePage';
+import { LeaderboardPage } from '@/pages/LeaderboardPage';
 
 // Student Pages
 import { StudentDashboardPage, StudentClassesPage } from '@/pages/student/StudentDashboardPage';
@@ -193,6 +196,8 @@ export const AppRouter: React.FC = () => {
           <Route path="students" element={<InstructorStudentsPage />} />
           <Route path="questions" element={<InstructorQuestionsPage />} />
           <Route path="questions/new" element={<InstructorQuestionCreateEditPage />} />
+          <Route path="problem-library" element={<ProblemLibraryPage role="INSTRUCTOR" />} />
+          <Route path="problem-library/:problemId" element={<ProblemWorkspacePage role="INSTRUCTOR" />} />
           <Route path="assessments" element={<InstructorAssessmentsPage />} />
           <Route path="assessments/new" element={<InstructorAssessmentBuilderPage />} />
           <Route path="assessments/:id/monitor" element={<InstructorAssessmentMonitorPage />} />
@@ -204,6 +209,7 @@ export const AppRouter: React.FC = () => {
           <Route path="live-classroom" element={<InstructorLiveClassroomPage />} />
           <Route path="live-classroom/:id" element={<InstructorLiveClassroomPage />} />
           <Route path="analytics" element={<InstructorAnalyticsPage />} />
+          <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="reports" element={<InstructorReportsPage />} />
           <Route path="notifications" element={<InstructorNotificationsPage />} />
           <Route path="settings" element={<InstructorSettingsPage />} />
@@ -224,10 +230,13 @@ export const AppRouter: React.FC = () => {
           <Route path="live-class/:id" element={<StudentLiveClassroomPage />} />
           <Route path="live-classroom/:id" element={<StudentLiveClassroomPage />} />
           <Route path="assessments" element={<StudentAssessmentsPage />} />
+          <Route path="problem-library" element={<ProblemLibraryPage role="STUDENT" />} />
+          <Route path="problem-library/:problemId" element={<ProblemWorkspacePage role="STUDENT" />} />
           <Route path="submissions" element={<StudentSubmissionsPage />} />
           <Route path="submissions/:id" element={<StudentSubmissionDetailPage />} />
           <Route path="assignments" element={<StudentAssignmentsPage />} />
           <Route path="performance" element={<StudentPerformancePage />} />
+          <Route path="leaderboard" element={<LeaderboardPage />} />
           <Route path="notifications" element={<StudentNotificationsPage />} />
           <Route path="profile" element={<StudentProfilePage />} />
           <Route path="settings" element={<StudentSettingsPage />} />

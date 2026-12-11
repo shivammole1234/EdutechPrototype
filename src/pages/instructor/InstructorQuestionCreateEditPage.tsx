@@ -8,6 +8,16 @@ import { Badge } from '@/components/ui/Badge';
 import { questionService } from '@/services/questionService';
 import { Difficulty, TestCase } from '@/types';
 
+type StarterLanguage = 'typescript' | 'javascript' | 'python' | 'cpp' | 'java';
+
+const STARTER_LANGUAGES: { id: StarterLanguage; label: string }[] = [
+  { id: 'typescript', label: 'TypeScript' },
+  { id: 'javascript', label: 'JavaScript' },
+  { id: 'python', label: 'Python' },
+  { id: 'cpp', label: 'C++' },
+  { id: 'java', label: 'Java' },
+];
+
 export const InstructorQuestionCreateEditPage: React.FC = () => {
   const navigate = useNavigate();
 
@@ -44,7 +54,8 @@ export const InstructorQuestionCreateEditPage: React.FC = () => {
     },
   ]);
 
-  const [codeTemplates, setCodeTemplates] = useState({
+  const [activeTemplateLanguage, setActiveTemplateLanguage] = useState<StarterLanguage>('typescript');
+  const [codeTemplates, setCodeTemplates] = useState<Record<StarterLanguage, string>>({
     typescript: `function twoSum(nums: number[], target: number): number[] {\n    // Write your algorithm here\n    \n};`,
     javascript: `function twoSum(nums, target) {\n    // Write your algorithm here\n    \n};`,
     python: `class Solution:\n    def twoSum(self, nums: List[int], target: int) -> List[int]:\n        # Write your code here\n        pass`,
@@ -307,12 +318,29 @@ export const InstructorQuestionCreateEditPage: React.FC = () => {
 
           {/* Starter Boilerplate Code */}
           <Card className="p-5 space-y-3">
-            <CardTitle>TypeScript Starter Code</CardTitle>
+            <CardTitle>Starter Code by Language</CardTitle>
+            <div className="flex flex-wrap gap-1.5 border-b border-slate-800 pb-2">
+              {STARTER_LANGUAGES.map((language) => (
+                <button
+                  key={language.id}
+                  type="button"
+                  onClick={() => setActiveTemplateLanguage(language.id)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    activeTemplateLanguage === language.id
+                      ? 'bg-slate-200 text-slate-950'
+                      : 'text-slate-400 hover:bg-slate-800 hover:text-slate-100'
+                  }`}
+                >
+                  {language.label}
+                </button>
+              ))}
+            </div>
             <textarea
-              rows={6}
-              value={codeTemplates.typescript}
+              rows={10}
+              aria-label={`${activeTemplateLanguage} starter code`}
+              value={codeTemplates[activeTemplateLanguage]}
               onChange={(e) =>
-                setCodeTemplates({ ...codeTemplates, typescript: e.target.value })
+                setCodeTemplates({ ...codeTemplates, [activeTemplateLanguage]: e.target.value })
               }
               className="w-full bg-[#09090b] border border-[#27272a] rounded-lg p-3 font-mono text-xs text-[#fafafa] focus:outline-none focus:border-[#3f3f46]"
             />
